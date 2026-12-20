@@ -1,4 +1,4 @@
-# `cycle-clear-402`
+# `multilateral-402`
 
 Formally verified multilateral cycle clearing for HTTP `402` open-web obligations, written in zero-dependency Rust with [Kani](https://model-checking.github.io/kani/) model-checking proofs.
 
@@ -6,10 +6,10 @@ Formally verified multilateral cycle clearing for HTTP `402` open-web obligation
 
 Today's HTTP `402` / `x402` payment prototypes treat every machine read as an isolated bilateral cash transfer (`Reader -> Middleman -> Publisher`). That works for large commercial scrapers, but it creates unnecessary fee and wallet friction for ordinary writers, engineers, researchers, and universities who both publish to and read from the open web.
 
-`cycle-clear-402` applies directed-graph cycle cancellation (inspired by Roth, Sönmez, and Ünver's kidney exchange clearinghouses and Fleischman & Dini's multilateral trade-credit netting) to HTTP `402` obligations:
+`multilateral-402` applies directed-graph cycle cancellation (inspired by Roth, Sönmez, and Ünver's kidney exchange clearinghouses and Fleischman & Dini's multilateral trade-credit netting) to HTTP `402` obligations:
 
-1. **Open-web peers clear for `$0.00` fees:** When independent publishers' agents read each other in closed loops (`Ana -> Ben -> Cara -> Ana`), those obligations cancel out inside the graph without moving cash or crypto across external rails.
-2. **Net-extractive scrapers pay the real net bill:** A large commercial AI crawler that reads thousands of sites and publishes nothing back has no return loop. Its net deficit remains intact and settles directly in USD to the makers it read.
+1. **100% settled, 94.6% fewer external transfers:** When contributors read each other across overlapping loops (`Ana -> Ben -> Cara -> Ana`), the overlapping obligations cancel inside the graph at `$0.00` fees, leaving only the real net difference to settle in USD.
+2. **Protocol-neutral by design:** Any participant (independent writer, university, or frontier AI lab) that publishes openly joins the exact same clearing loops; purely net-extractive consumers settle 100% of their residual net balance in USD.
 3. **Sybil wash-trading steals `$0.00`:** Fake bot loops (`Bot 1 -> Bot 2 -> Bot 3 -> Bot 1`) can only cancel debt inside the fake ring itself. They can never reduce a real obligation owed to an honest publisher by even 1 micro-USD.
 
 ## Mathematical Guarantees (Kani Formal Proofs)

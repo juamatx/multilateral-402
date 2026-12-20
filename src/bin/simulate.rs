@@ -1,4 +1,4 @@
-use cycle_clear_402::{ClearingGraph, MICRO_USD_PER_USD};
+use multilateral_402::{ClearingGraph, MICRO_USD_PER_USD};
 
 /// Simple deterministic xorshift64 PRNG (zero external dependencies).
 struct Rng(u64);
@@ -26,7 +26,7 @@ fn fmt_usd(micro_usd: u128) -> String {
 
 fn main() {
     println!("=========================================================================");
-    println!("  cycle-clear-402: Open-Web HTTP 402 Multilateral Cycle Clearing Benchmark");
+    println!("  multilateral-402: Open-Web HTTP 402 Multilateral Cycle Clearing Benchmark");
     println!("=========================================================================\n");
 
     // -------------------------------------------------------------------------
