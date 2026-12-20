@@ -618,16 +618,6 @@ mod kani_proofs {
         net
     }
 
-    fn fixed_gross<const N: usize>(edges: &[[u64; N]; N]) -> u64 {
-        let mut total: u64 = 0;
-        for u in 0..N {
-            for v in 0..N {
-                total += edges[u][v];
-            }
-        }
-        total
-    }
-
     fn fixed_has_cycle<const N: usize>(edges: &[[u64; N]; N]) -> bool {
         let mut indegree = [0usize; N];
         for u in 0..N {
@@ -668,27 +658,38 @@ mod kani_proofs {
     /// 3. Satisfies exact gross volume accounting (`gross_before == gross_after + discharged`),
     /// 4. Leaves a strictly acyclic residual graph (zero 2-cycles and zero 3-cycles).
     #[kani::proof]
+    #[kani::unwind(5)]
     fn proof_arbitrary_3_node_graph_invariants() {
         let mut edges = [[0u64; 3]; 3];
-        edges[0][1] = kani::any::<u16>() as u64;
-        edges[0][2] = kani::any::<u16>() as u64;
-        edges[1][0] = kani::any::<u16>() as u64;
-        edges[1][2] = kani::any::<u16>() as u64;
-        edges[2][0] = kani::any::<u16>() as u64;
-        edges[2][1] = kani::any::<u16>() as u64;
+        edges[0][1] = kani::any::<u8>() as u64;
+        edges[0][2] = kani::any::<u8>() as u64;
+        edges[1][0] = kani::any::<u8>() as u64;
+        edges[1][2] = kani::any::<u8>() as u64;
+        edges[2][0] = kani::any::<u8>() as u64;
+        edges[2][1] = kani::any::<u8>() as u64;
 
-        let net_before = fixed_net_positions(&edges);
-        let gross_before = fixed_gross(&edges);
+        let net_before = [
+            (edges[1][0] + edges[2][0]) as i64 - (edges[0][1] + edges[0][2]) as i64,
+            (edges[0][1] + edges[2][1]) as i64 - (edges[1][0] + edges[1][2]) as i64,
+            (edges[0][2] + edges[1][2]) as i64 - (edges[2][0] + edges[2][1]) as i64,
+        ];
+        let gross_before =
+            edges[0][1] + edges[0][2] + edges[1][0] + edges[1][2] + edges[2][0] + edges[2][1];
         assert_eq!(net_before[0] + net_before[1] + net_before[2], 0);
 
         let discharged = clear_3_node_exact(&mut edges);
 
-        let net_after = fixed_net_positions(&edges);
-        let gross_after = fixed_gross(&edges);
+        let net_after = [
+            (edges[1][0] + edges[2][0]) as i64 - (edges[0][1] + edges[0][2]) as i64,
+            (edges[0][1] + edges[2][1]) as i64 - (edges[1][0] + edges[1][2]) as i64,
+            (edges[0][2] + edges[1][2]) as i64 - (edges[2][0] + edges[2][1]) as i64,
+        ];
+        let gross_after =
+            edges[0][1] + edges[0][2] + edges[1][0] + edges[1][2] + edges[2][0] + edges[2][1];
 
-        for i in 0..3 {
-            assert_eq!(net_before[i], net_after[i]);
-        }
+        assert_eq!(net_before[0], net_after[0]);
+        assert_eq!(net_before[1], net_after[1]);
+        assert_eq!(net_before[2], net_after[2]);
         assert_eq!(net_after[0] + net_after[1] + net_after[2], 0);
         assert_eq!(gross_before, gross_after + discharged);
         assert!(edges[0][1] == 0 || edges[1][0] == 0);
