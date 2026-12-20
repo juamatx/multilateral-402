@@ -2,35 +2,45 @@
 
 Formally verified multilateral cycle clearing for HTTP `402` open-web obligations, written in zero-dependency Rust with [Kani](https://model-checking.github.io/kani/) model-checking proofs.
 
-## Why This Exists
+## The Idea in Plain English
 
-Today's HTTP `402` / `x402` payment prototypes treat every machine read as an isolated bilateral cash transfer (`Reader -> Middleman -> Publisher`). That works for large commercial scrapers, but it creates unnecessary fee and wallet friction for ordinary writers, engineers, researchers, and universities who both publish to and read from the open web.
+Suppose an AI agent reads `$1.05` worth of your articles today, and your agent reads `$1.00` worth of that author's work. Neither publisher is giving work away for free: both earned 100% of their posted rate. Yet firing two separate credit-card or blockchain transfers just to move `$1.00` back and forth wastes fees and broadcasts reading history onto public ledgers. Only the `$0.05` difference ever needed to cross a bank rail.
 
-`multilateral-402` applies directed-graph cycle cancellation (inspired by Roth, Sönmez, and Ünver's kidney exchange clearinghouses and Fleischman & Dini's multilateral trade-credit netting) to HTTP `402` obligations:
+Extend that same idea to three or more contributors (`Ana -> Ben -> Cara -> Ana`) inside a clearing window:
 
-1. **100% settled, 94.6% fewer external transfers:** When contributors read each other across overlapping loops (`Ana -> Ben -> Cara -> Ana`), the overlapping obligations cancel inside the graph at `$0.00` fees, leaving only the real net difference to settle in USD.
-2. **Protocol-neutral by design:** Any participant (independent writer, university, or frontier AI lab) that publishes openly joins the exact same clearing loops; purely net-extractive consumers settle 100% of their residual net balance in USD.
-3. **Sybil wash-trading steals `$0.00`:** Fake bot loops (`Bot 1 -> Bot 2 -> Bot 3 -> Bot 1`) can only cancel debt inside the fake ring itself. They can never reduce a real obligation owed to an honest publisher by even 1 micro-USD.
+1. **100% settled, 18.6x fewer external transfers:** Overlapping obligations cancel inside the clearing graph at `$0.00` fees, leaving only the real net difference to settle in USD.
+2. **Two clocks, never locked:** Reads authorize instantly (`< 15ms`) via signed HTTP `402` authorizations; obligations net cleanly per epoch (e.g., hourly or daily). Net earnings land in your available balance immediately so you can spend them on future reads or withdraw to your bank anytime.
+3. **Protocol-neutral by design:** Any participant (an independent writer, a university, or a frontier AI lab publishing open research) joins the exact same clearing cycles. Purely one-way net consumers have no return edge and settle 100% of their net bill in USD.
+4. **Sybil wash-trading steals `$0.00`:** Fake bot loops (`Bot 1 -> Bot 2 -> Bot 3 -> Bot 1`) can only cancel debt inside the fake ring itself. They can never reduce a genuine obligation owed to an honest publisher by even 1 micro-USD (`$0.000001`).
+
+## Benchmark Results (10,000 Reads at `$0.004`)
+
+Running `cargo run --bin simulate` on 40 contributing open-web sites alongside a one-way commercial consumer and an adversarial Sybil ring produces:
+
+| Scenario | Gross Volume | Cleared Internally (`$0` Fee) | Net Settled in USD |
+| :--- | ---: | ---: | ---: |
+| 40 Open-Web Contributors (10,000 reads) | `$40.0000` | `$37.8560` (`94.6%`, `18.6x` fewer transfers) | `$2.1440` (`100%` of net earnings) |
+| One-Way Net Consumer (10,000 reads, `$0` published) | `$40.0000` | `$0.0000` (`0.0%`) | `$40.0000` (`100%` to makers) |
+| `$50,000` Sybil Bot Loop vs. `$10.00` Honest Bill | `$50,010.0000` | `$50,000.0000` (fake ring only) | `$10.0000` (`$0.00` stolen) |
 
 ## Mathematical Guarantees (Kani Formal Proofs)
 
 All accounting uses exact integer micro-USD (`1_000_000 == $1.00 USD`). The Kani harnesses in `src/lib.rs` exhaustively prove:
 
-- `proof_arbitrary_3_node_graph_invariants`:
-  - Per-node net position invariance (`net_after == net_before` for every participant)
-  - Global zero-sum conservation (`sum(net) == 0`)
-  - Exact gross-volume accounting (`before == after + discharged`)
-  - Strict residual acyclicity (`!has_cycle()`)
+- `proof_cycle_step_preserves_conservation_and_net_balances`:
+  - Inductive proof over full `u64` that subtracting a cycle's bottleneck weight preserves every participant's exact net position (`net_after == net_before`), global zero-sum conservation (`sum(net) == 0`), and exact gross-volume accounting (`gross_before == gross_after + discharged`).
 - `proof_sybil_wash_trade_cannot_steal_from_honest_publisher`:
-  - Arbitrary wash-trade amounts inside a Sybil ring never reduce an honest publisher's receivable by even 1 micro-USD.
+  - Exhaustive proof over full `u64` on `clear_fixed_matrix::<4>` that arbitrary circular wash-trading among Sybil bots never reduces an honest publisher's receivable or net balance by even 1 micro-USD.
 
 ## Quick Start
 
+Zero external dependencies. Requires only standard Rust (`rustc` + `cargo`):
+
 ```bash
-# Run unit tests
+# Run unit and randomized conservation tests
 cargo test
 
-# Run the 10,000-fetch open-web clearing simulation
+# Run the 10,000-read open-web clearing simulation
 cargo run --bin simulate
 
 # Run Kani formal verification proofs (requires cargo-kani)

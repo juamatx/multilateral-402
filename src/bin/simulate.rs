@@ -56,18 +56,21 @@ fn main() {
     assert!(!peer_graph.has_cycle());
 
     let peer_eff_pct = peer_report.netting_efficiency_ratio() * 100.0;
-    println!("[1] Open-Web Peer Commons (40 independent sites, 10,000 reads @ $0.004)");
+    let reduction_x = (peer_report.gross_volume_before as f64)
+        / (peer_report.gross_volume_after.max(1) as f64);
+    println!("[1] Open-Web Contributors (40 sites, 10,000 reads @ $0.004)");
     println!(
-        "    Gross obligation volume before clearing : {}",
+        "    Gross obligation volume (100% settled)  : {}",
         fmt_usd(peer_report.gross_volume_before)
     );
     println!(
-        "    Cleared internally at $0.00 fees        : {} ({:.1}%)",
+        "    Cleared internally at $0.00 fees        : {} ({:.1}%, {:.1}x fewer transfers)",
         fmt_usd(peer_report.total_discharged_volume),
-        peer_eff_pct
+        peer_eff_pct,
+        reduction_x
     );
     println!(
-        "    Residual net volume needing USD rail    : {} ({:.1}%)",
+        "    True net earnings settled in USD        : {} ({:.1}%)",
         fmt_usd(peer_report.gross_volume_after),
         100.0 - peer_eff_pct
     );
