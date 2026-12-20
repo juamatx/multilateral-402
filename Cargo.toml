@@ -1,0 +1,15 @@
+[package]
+name = "cycle-clear-402"
+version = "0.1.0"
+edition = "2024"
+license = "Apache-2.0"
+description = "Formally verified multilateral cycle clearing for HTTP 402 open-web obligations."
+readme = "README.md"
+keywords = ["http-402", "x402", "clearing", "graph-theory", "kani"]
+categories = ["algorithms", "finance", "web-programming"]
+
+[dependencies]
+# Intentionally zero external dependencies so every line of accounting and graph logic can be audited in minutes.
+
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(kani)'] }
