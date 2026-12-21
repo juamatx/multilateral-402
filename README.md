@@ -1,6 +1,6 @@
 # `multilateral-402`
 
-Formally verified multilateral cycle clearing for HTTP `402` open-web obligations, written in zero-dependency Rust with [Kani](https://model-checking.github.io/kani/) model-checking proofs.
+Formally verified multilateral cycle clearing for HTTP `402` open-web obligations, written in zero-dependency Rust with [Lean 4](https://lean-lang.org/) unbounded proofs (`proofs/Clearing.lean`) and [Kani](https://model-checking.github.io/kani/) bounded model-checking proofs on the Rust implementation (`src/lib.rs`).
 
 ## The Idea in Plain English
 
@@ -23,18 +23,28 @@ Running `cargo run --bin simulate` on 40 contributing open-web sites alongside a
 | One-Way Net Consumer (10,000 reads, `$0` published) | `$40.0000` | `$0.0000` (`0.0%`) | `$40.0000` (`100%` to makers) |
 | `$50,000` Sybil Bot Loop vs. `$10.00` Honest Bill | `$50,010.0000` | `$50,000.0000` (fake ring only) | `$10.0000` (`$0.00` stolen) |
 
-## Mathematical Guarantees (Kani Formal Proofs)
+## Formal Verification (Lean 4 Unbounded + Kani/CBMC on Rust)
 
-All accounting uses exact integer micro-USD (`1_000_000 == $1.00 USD`). The Kani harnesses in `src/lib.rs` exhaustively prove:
+Verification is split cleanly into two complementary layers:
 
-- `proof_cycle_step_preserves_conservation_and_net_balances`:
-  - Inductive proof over full `u64` that subtracting a cycle's bottleneck weight preserves every participant's exact net position (`net_after == net_before`), global zero-sum conservation (`sum(net) == 0`), and exact gross-volume accounting (`gross_before == gross_after + discharged`).
-- `proof_sybil_wash_trade_cannot_steal_from_honest_publisher`:
-  - Exhaustive proof over full `u64` on `clear_fixed_matrix::<4>` that arbitrary circular wash-trading among Sybil bots never reduces an honest publisher's receivable or net balance by even 1 micro-USD.
+### 1. Unbounded Theorem Proving in Lean 4 (`proofs/Clearing.lean`, zero dependencies, zero `sorry`)
+Proves five core invariants for **arbitrary participant count `N`**, **arbitrary cycle lengths `k`**, **arbitrary clearing rounds `m`**, and **unbounded `Nat` micro-USD amounts**:
+
+- `netBalance_sum_zero`: Global zero-sum conservation (`sum(netBalance) = 0`) across any finite participant set.
+- `cancelCycle_preserves_netBalance`: Any valid bottleneck subtraction along any balanced cycle preserves every participant's exact net position.
+- `cancelSchedule_preserves_netBalance`: Induction over any finite multi-round clearing schedule preserves every participant's exact net balance.
+- `sybil_cycle_cannot_reduce_honest_edge`: Any Sybil wash-trade cycle disjoint from honest publisher `h` leaves every obligation owed to `h` completely untouched.
+- `one_way_consumer_zero_cancellation`: Any participant with zero incoming obligations (`∀ u, G u L = 0`) cannot have even `1` micro-USD of its outgoing obligations canceled by any positive-weight valid cycle.
+
+### 2. Bounded Model Checking on the Rust Binary (`src/lib.rs`, Kani/CBMC)
+All Rust accounting uses exact integer micro-USD (`1_000_000 == $1.00 USD`). The Kani harnesses exhaustively check full `u64` amounts directly against the compiled Rust code (bounded at `N = 4` nodes, paired with 100-graph randomized fuzzing in `cargo test`):
+
+- `proof_cycle_step_preserves_conservation_and_net_balances`: Verifies exact net-position invariance, global zero-sum conservation, and gross-volume conservation over full `u64` inputs.
+- `proof_sybil_wash_trade_cannot_steal_from_honest_publisher`: Exhaustively checks `clear_fixed_matrix::<4>` over full `u64` inputs that circular Sybil wash-trading never reduces an honest publisher's receivable or net balance by even 1 micro-USD.
 
 ## Quick Start
 
-Zero external dependencies. Requires only standard Rust (`rustc` + `cargo`):
+Zero external dependencies. Requires only standard Rust (`rustc` + `cargo`), and optionally Lean 4 / `cargo-kani`:
 
 ```bash
 # Run unit and randomized conservation tests
@@ -43,7 +53,10 @@ cargo test
 # Run the 10,000-read open-web clearing simulation
 cargo run --bin simulate
 
-# Run Kani formal verification proofs (requires cargo-kani)
+# Verify the unbounded Lean 4 proofs (zero dependencies, zero sorry)
+lean proofs/Clearing.lean
+
+# Run Kani bounded model-checking proofs on the Rust implementation (requires cargo-kani)
 cargo kani
 ```
 
